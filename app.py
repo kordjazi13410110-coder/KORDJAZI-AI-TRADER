@@ -263,3 +263,52 @@ st.warning(
     "Live trading signals will be activated "
     "after connecting market data and AI analysis."
 )
+
+st.divider()
+
+st.header("RISK MANAGEMENT")
+
+capital = st.number_input(
+    "Trading Capital (USDT)",
+    min_value=10.0,
+    value=100.0
+)
+
+risk_percent = st.slider(
+    "Risk Percentage",
+    min_value=0.5,
+    max_value=5.0,
+    value=1.0,
+    step=0.5
+)
+
+leverage = st.selectbox(
+    "Leverage",
+    [1, 2, 3, 5, 10, 20, 50, 100]
+)
+
+risk_amount = capital * risk_percent / 100
+
+st.metric(
+    "Maximum Planned Risk",
+    f"{risk_amount:.2f} USDT"
+)
+
+st.metric(
+    "Selected Leverage",
+    f"{leverage}X"
+)
+
+st.warning(
+    "Risk calculator only. No real orders are executed."
+)
+
+st.divider()
+
+st.header("KORDJAZI AI TRADER STATUS")
+
+st.success("Dashboard: ACTIVE")
+
+st.info("Live Market Connection: NOT CONNECTED")
+
+st.info("AI Signal Engine: UNDER DEVELOPMENT")
