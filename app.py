@@ -312,3 +312,54 @@ st.success("Dashboard: ACTIVE")
 st.info("Live Market Connection: NOT CONNECTED")
 
 st.info("AI Signal Engine: UNDER DEVELOPMENT")
+
+st.divider()
+
+st.header("TRADINGVIEW LIVE CHART")
+
+import streamlit.components.v1 as components
+from urllib.parse import quote
+
+symbol = st.text_input(
+    "Enter Trading Pair",
+    "BINANCE:BTCUSDT"
+)
+
+timeframe = st.selectbox(
+    "Select Timeframe",
+    ["1", "5", "15", "60", "240", "D", "W"]
+)
+
+if st.button("LOAD TRADINGVIEW CHART"):
+
+    clean_symbol = symbol.strip().upper()
+
+    if clean_symbol:
+
+        chart_url = (
+            "https://www.tradingview.com/widgetembed/"
+            "?symbol=" + quote(clean_symbol)
+            + "&interval=" + timeframe
+            + "&theme=dark"
+            + "&style=1"
+            + "&locale=en"
+            + "&hide_top_toolbar=false"
+            + "&allow_symbol_change=true"
+        )
+
+        components.html(
+            f"""
+            <iframe
+                src="{chart_url}"
+                width="100%"
+                height="600"
+                frameborder="0">
+            </iframe>
+            """,
+            height=620
+        )
+
+    else:
+        st.error("Please enter a valid trading pair")
+
+st.divider()
