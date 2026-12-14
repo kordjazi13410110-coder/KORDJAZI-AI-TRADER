@@ -167,3 +167,46 @@ chart_html = chart_html.replace(
 )
 
 components.html(chart_html, height=520)
+
+# 170 - Trading Signal Panel
+
+st.divider()
+
+st.subheader("KORDJAZI AI - TRADING SIGNAL")
+
+st.write("Symbol:", chart_symbol)
+st.write("Timeframe:", chart_timeframe)
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric(
+        label="LONG SIGNAL",
+        value="WAIT"
+    )
+
+with col2:
+    st.metric(
+        label="SHORT SIGNAL",
+        value="WAIT"
+    )
+
+st.divider()
+
+st.subheader("TRADE MANAGEMENT")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.info("ENTRY: Waiting for analysis")
+    st.info("STOP LOSS: Waiting for analysis")
+
+with col2:
+    st.success("TP1: Not calculated")
+    st.success("TP2: Not calculated")
+    st.success("TP3: Not calculated")
+
+st.warning(
+    "Trading signals will activate after connecting "
+    "the market data and analysis engine."
+)
