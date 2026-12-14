@@ -219,3 +219,12 @@ st.info("Market analysis engine is being prepared.")
 
 if st.button("START MARKET ANALYSIS"):
     st.warning("Waiting for live TradingView market data connection.")
+
+st.divider()
+
+st.header("CRYPTO MARKET SCANNER")
+
+st.write("Scanning cryptocurrency market...")
+
+if st.button("SCAN ALL CRYPTO"):
+    st.info("Market scanner is waiting for live data.")
