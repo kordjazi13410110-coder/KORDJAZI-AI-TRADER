@@ -228,3 +228,38 @@ st.write("Scanning cryptocurrency market...")
 
 if st.button("SCAN ALL CRYPTO"):
     st.info("Market scanner is waiting for live data.")
+
+ 
+st.divider()
+
+st.header("LONG / SHORT TREND OVERVIEW")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.subheader("LONG CANDIDATES")
+    st.success("No confirmed LONG signals yet")
+
+with col2:
+    st.subheader("SHORT CANDIDATES")
+    st.error("No confirmed SHORT signals yet")
+
+st.divider()
+
+st.header("NEWS & FUNDAMENTAL ANALYSIS")
+
+st.info(
+    "Daily crypto news and fundamental analysis "
+    "will be connected in the next development stage."
+)
+
+st.divider()
+
+st.header("AI TRADE SIGNALS")
+
+st.write("AI Trading Signal Dashboard")
+
+st.warning(
+    "Live trading signals will be activated "
+    "after connecting market data and AI analysis."
+)
