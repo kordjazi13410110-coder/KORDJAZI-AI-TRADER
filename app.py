@@ -363,3 +363,131 @@ if st.button("LOAD TRADINGVIEW CHART"):
         st.error("Please enter a valid trading pair")
 
 st.divider()
+
+st.divider()
+
+st.header("LIVE FUTURES MARKET DATA")
+
+import requests as market_requests
+import pandas as market_pd
+
+market_tf_map = {
+    "1": "1m",
+    "5": "5m",
+    "15": "15m",
+    "60": "1h",
+    "240": "4h",
+    "D": "1d",
+    "W": "1w"
+}
+
+if st.button("CONNECT TO LIVE MARKET"):
+
+    market_symbol = (
+        symbol.upper()
+        .replace("BINANCE:", "")
+        .replace("/", "")
+        .strip()
+    )
+
+    market_interval = market_tf_map.get(
+        str(timeframe), "15m"
+    )
+
+    try:
+        market_response = market_requests.get(
+            "https://fapi.binance.com/fapi/v1/klines",
+            params={
+                "symbol": market_symbol,
+                "interval": market_interval,
+                "limit": 200
+            },
+            timeout=20
+        )
+
+        market_response.raise_for_status()
+
+        market_data = market_pd.DataFrame(
+            market_response.json(),
+            columns=[
+                "time", "open", "high", "low",
+                "close", "volume", "close_time",
+                "quote_volume", "trades",
+                "buy_volume", "buy_quote", "ignore"
+            ]
+        )
+
+        for column in ["open", "high", "low",
+                       "close", "volume"]:
+            market_data[column] = market_pd.to_numeric(
+                market_data[column]
+            )
+
+        market_data["EMA20"] = (
+            market_data["close"].ewm(span=20).mean()
+        )
+
+        market_data["EMA50"] = (
+            market_data["close"].ewm(span=50).mean()
+        )
+
+        delta = market_data["close"].diff()
+
+        gain = delta.clip(lower=0).rolling(14).mean()
+        loss = (-delta.clip(upper=0)).rolling(14).mean()
+
+        rs = gain / loss.replace(0, float("nan"))
+
+        market_data["RSI"] = 100 - (100 / (1 + rs))
+
+        current = market_data.iloc[-1]
+
+        st.success("LIVE MARKET DATA CONNECTED")
+
+        st.metric(
+            "CURRENT PRICE",
+            f"{current['close']:.6f}"
+        )
+
+        st.metric(
+            "RSI",
+            f"{current['RSI']:.2f}"
+        )
+
+        st.metric(
+            "EMA 20",
+            f"{current['EMA20']:.6f}"
+        )
+
+        st.metric(
+            "EMA 50",
+            f"{current['EMA50']:.6f}"
+        )
+
+        if (
+            current["close"] > current["EMA20"]
+            and current["EMA20"] > current["EMA50"]
+            and 50 < current["RSI"] < 70
+        ):
+            st.success("TREND: LONG")
+
+        elif (
+            current["close"] < current["EMA20"]
+            and current["EMA20"] < current["EMA50"]
+            and 30 < current["RSI"] < 50
+        ):
+            st.error("TREND: SHORT")
+
+        else:
+            st.warning("SIGNAL: WAIT")
+
+        st.line_chart(
+            market_data.set_index("time")[
+                ["close", "EMA20", "EMA50"]
+            ]
+        )
+
+    except Exception as error:
+        st.error(f"MARKET CONNECTION ERROR: {error}")
+
+st.divider()
