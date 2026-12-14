@@ -50,3 +50,55 @@ st.write("🛑 تعیین Stop Loss")
 st.write("💰 تعیین TP1 و TP2 و TP3")
 st.write("📰 تحلیل اخبار روزانه")
 st.write("🤖 تحلیل هوشمند با هوش مصنوعی")
+
+st.divider()
+
+st.write("### وضعیت سیستم")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.metric(
+        "منبع اطلاعات",
+        "TradingView"
+    )
+
+with col2:
+    st.metric(
+        "وضعیت ربات",
+        "در حال توسعه"
+    )
+
+st.divider()
+
+st.write("### تنظیمات سیگنال معاملاتی")
+
+leverage = st.sidebar.number_input(
+    "اهرم معامله",
+    min_value=1,
+    max_value=125,
+    value=10
+)
+
+risk = st.sidebar.slider(
+    "میزان ریسک معامله",
+    min_value=1,
+    max_value=10,
+    value=3
+)
+
+st.write("اهرم انتخابی:", leverage)
+st.write("میزان ریسک:", risk)
+
+st.divider()
+
+st.write("### KORDJAZI AI TRADER")
+
+st.info(
+    "اتصال داده های زنده و موتور تحلیل هوش مصنوعی "
+    "در مراحل بعدی فعال خواهد شد."
+)
+
+st.caption(
+    "KORDJAZI AI TRADER - Advanced Crypto Analysis"
+)
