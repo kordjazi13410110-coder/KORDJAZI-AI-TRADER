@@ -210,3 +210,12 @@ st.warning(
     "Trading signals will activate after connecting "
     "the market data and analysis engine."
 )
+
+st.divider()
+
+st.header("MARKET ANALYSIS ENGINE")
+
+st.info("Market analysis engine is being prepared.")
+
+if st.button("START MARKET ANALYSIS"):
+    st.warning("Waiting for live TradingView market data connection.")
