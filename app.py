@@ -102,3 +102,68 @@ st.info(
 st.caption(
     "KORDJAZI AI TRADER - Advanced Crypto Analysis"
 )
+
+st.divider()
+
+st.subheader("📊 پنل تحلیل بازار ارز دیجیتال")
+
+symbol = st.text_input(
+    "نام ارز دیجیتال",
+    value="BTCUSDT"
+)
+
+timeframe = st.selectbox(
+    "انتخاب تایم‌فریم",
+    ["1", "5", "15", "30", "60", "240", "D", "W"]
+)
+
+if st.button("نمایش نمودار و تحلیل"):
+    st.session_state["selected_symbol"] = symbol.upper()
+    st.session_state["selected_timeframe"] = timeframe
+
+    st.success("ارز انتخاب شد")
+
+st.divider()
+
+st.subheader("📈 نمودار TradingView")
+
+import streamlit.components.v1 as components
+
+chart_symbol = st.session_state.get(
+    "selected_symbol", "BTCUSDT"
+)
+
+chart_timeframe = st.session_state.get(
+    "selected_timeframe", "60"
+)
+
+chart_html = """
+<div class="tradingview-widget-container">
+  <div id="tradingview_chart"></div>
+  <script src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    new TradingView.widget({
+      "width": "100%",
+      "height": 500,
+      "symbol": "BINANCE:CHART_SYMBOL",
+      "interval": "CHART_INTERVAL",
+      "timezone": "Etc/UTC",
+      "theme": "dark",
+      "style": "1",
+      "locale": "en",
+      "enable_publishing": false,
+      "hide_top_toolbar": false,
+      "allow_symbol_change": true,
+      "container_id": "tradingview_chart"
+    });
+  </script>
+</div>
+"""
+
+chart_html = chart_html.replace(
+    "CHART_SYMBOL", chart_symbol
+).replace(
+    "CHART_INTERVAL", chart_timeframe
+)
+
+components.html(chart_html, height=520)
