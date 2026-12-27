@@ -1,493 +1,642 @@
 
 import streamlit as st
 import pandas as pd
+import requests
+import streamlit.components.v1 as components
+from urllib.parse import quote
+from datetime import datetime, timezone
+
+# =====================================
+# 1. APP CONFIGURATION
+# =====================================
 
 st.set_page_config(
-    page_title="KORDJAZI AI TRADER",
+    page_title="KORDJAZI AI FUTURES TRADER",
     page_icon="📈",
     layout="wide"
 )
 
-st.title("🚀 KORDJAZI AI TRADER")
-st.subheader("هوش مصنوعی تحلیل بازار ارزهای دیجیتال")
-
-st.info("سیستم تحلیل هوشمند بازار در حال راه‌اندازی است.")
-
-st.sidebar.title("تنظیمات تحلیل")
-
-symbol = st.sidebar.text_input(
-    "نام ارز دیجیتال",
-    "BTCUSDT"
-)
-
-timeframe = st.sidebar.selectbox(
-    "تایم‌فریم",
-    ["5m", "15m", "30m", "1h", "4h", "1d", "1w"]
-)
-
-analysis_type = st.sidebar.selectbox(
-    "نوع تحلیل",
-    ["تحلیل تکنیکال", "تحلیل اخبار", "تحلیل بنیادی", "تحلیل کامل AI"]
-)
-
-st.write("### مشخصات تحلیل")
-st.write("ارز انتخابی:", symbol)
-st.write("تایم‌فریم:", timeframe)
-st.write("نوع تحلیل:", analysis_type)
-
-if st.button("شروع تحلیل هوشمند"):
-    st.warning("اتصال به داده‌های زنده TradingView هنوز تکمیل نشده است.")
-
-st.divider()
-
-st.write("### امکانات نسخه نهایی")
-
-st.write("📊 تحلیل تمام ارزهای دیجیتال")
-st.write("🟢 شناسایی موقعیت LONG")
-st.write("🔴 شناسایی موقعیت SHORT")
-st.write("🎯 تعیین Entry و Exit")
-st.write("🛑 تعیین Stop Loss")
-st.write("💰 تعیین TP1 و TP2 و TP3")
-st.write("📰 تحلیل اخبار روزانه")
-st.write("🤖 تحلیل هوشمند با هوش مصنوعی")
-
-st.divider()
-
-st.write("### وضعیت سیستم")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric(
-        "منبع اطلاعات",
-        "TradingView"
-    )
-
-with col2:
-    st.metric(
-        "وضعیت ربات",
-        "در حال توسعه"
-    )
-
-st.divider()
-
-st.write("### تنظیمات سیگنال معاملاتی")
-
-leverage = st.sidebar.number_input(
-    "اهرم معامله",
-    min_value=1,
-    max_value=125,
-    value=10
-)
-
-risk = st.sidebar.slider(
-    "میزان ریسک معامله",
-    min_value=1,
-    max_value=10,
-    value=3
-)
-
-st.write("اهرم انتخابی:", leverage)
-st.write("میزان ریسک:", risk)
-
-st.divider()
-
-st.write("### KORDJAZI AI TRADER")
+st.title("🚀 KORDJAZI AI FUTURES TRADER")
+st.subheader("دستیار هوشمند تحلیل بازار فیوچرز")
 
 st.info(
-    "اتصال داده های زنده و موتور تحلیل هوش مصنوعی "
-    "در مراحل بعدی فعال خواهد شد."
+    "نسخه توسعه موتور تحلیل و مدیریت سیگنال‌های معاملاتی"
 )
 
-st.caption(
-    "KORDJAZI AI TRADER - Advanced Crypto Analysis"
-)
+# =====================================
+# 2. SESSION STATE
+# =====================================
 
-st.divider()
+if "market_data" not in st.session_state:
+    st.session_state.market_data = None
 
-st.subheader("📊 پنل تحلیل بازار ارز دیجیتال")
+if "market_symbol" not in st.session_state:
+    st.session_state.market_symbol = None
 
-symbol = st.text_input(
+if "market_timeframe" not in st.session_state:
+    st.session_state.market_timeframe = None
+
+if "analysis_error" not in st.session_state:
+    st.session_state.analysis_error = None
+
+# =====================================
+# 3. SIDEBAR SETTINGS
+# =====================================
+
+st.sidebar.title("⚙️ تنظیمات سیستم")
+
+symbol_input = st.sidebar.text_input(
     "نام ارز دیجیتال",
     value="BTCUSDT"
 )
 
-timeframe = st.selectbox(
-    "انتخاب تایم‌فریم",
-    ["1", "5", "15", "30", "60", "240", "D", "W"]
+timeframe = st.sidebar.selectbox(
+    "تایم فریم",
+    ["1", "5", "15", "30", "60", "240", "D", "W"],
+    index=4
 )
 
-if st.button("نمایش نمودار و تحلیل"):
-    st.session_state["selected_symbol"] = symbol.upper()
-    st.session_state["selected_timeframe"] = timeframe
-
-    st.success("ارز انتخاب شد")
-
-st.divider()
-
-st.subheader("📈 نمودار TradingView")
-
-import streamlit.components.v1 as components
-
-chart_symbol = st.session_state.get(
-    "selected_symbol", "BTCUSDT"
+leverage = st.sidebar.selectbox(
+    "اهرم معامله",
+    [1, 2, 3, 5, 10, 20, 50, 100],
+    index=4
 )
 
-chart_timeframe = st.session_state.get(
-    "selected_timeframe", "60"
-)
-
-chart_html = """
-<div class="tradingview-widget-container">
-  <div id="tradingview_chart"></div>
-  <script src="https://s3.tradingview.com/tv.js"></script>
-  <script>
-    new TradingView.widget({
-      "width": "100%",
-      "height": 500,
-      "symbol": "BINANCE:CHART_SYMBOL",
-      "interval": "CHART_INTERVAL",
-      "timezone": "Etc/UTC",
-      "theme": "dark",
-      "style": "1",
-      "locale": "en",
-      "enable_publishing": false,
-      "hide_top_toolbar": false,
-      "allow_symbol_change": true,
-      "container_id": "tradingview_chart"
-    });
-  </script>
-</div>
-"""
-
-chart_html = chart_html.replace(
-    "CHART_SYMBOL", chart_symbol
-).replace(
-    "CHART_INTERVAL", chart_timeframe
-)
-
-components.html(chart_html, height=520)
-
-# 170 - Trading Signal Panel
-
-st.divider()
-
-st.subheader("KORDJAZI AI - TRADING SIGNAL")
-
-st.write("Symbol:", chart_symbol)
-st.write("Timeframe:", chart_timeframe)
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.metric(
-        label="LONG SIGNAL",
-        value="WAIT"
-    )
-
-with col2:
-    st.metric(
-        label="SHORT SIGNAL",
-        value="WAIT"
-    )
-
-st.divider()
-
-st.subheader("TRADE MANAGEMENT")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.info("ENTRY: Waiting for analysis")
-    st.info("STOP LOSS: Waiting for analysis")
-
-with col2:
-    st.success("TP1: Not calculated")
-    st.success("TP2: Not calculated")
-    st.success("TP3: Not calculated")
-
-st.warning(
-    "Trading signals will activate after connecting "
-    "the market data and analysis engine."
-)
-
-st.divider()
-
-st.header("MARKET ANALYSIS ENGINE")
-
-st.info("Market analysis engine is being prepared.")
-
-if st.button("START MARKET ANALYSIS"):
-    st.warning("Waiting for live TradingView market data connection.")
-
-st.divider()
-
-st.header("CRYPTO MARKET SCANNER")
-
-st.write("Scanning cryptocurrency market...")
-
-if st.button("SCAN ALL CRYPTO"):
-    st.info("Market scanner is waiting for live data.")
-
- 
-st.divider()
-
-st.header("LONG / SHORT TREND OVERVIEW")
-
-col1, col2 = st.columns(2)
-
-with col1:
-    st.subheader("LONG CANDIDATES")
-    st.success("No confirmed LONG signals yet")
-
-with col2:
-    st.subheader("SHORT CANDIDATES")
-    st.error("No confirmed SHORT signals yet")
-
-st.divider()
-
-st.header("NEWS & FUNDAMENTAL ANALYSIS")
-
-st.info(
-    "Daily crypto news and fundamental analysis "
-    "will be connected in the next development stage."
-)
-
-st.divider()
-
-st.header("AI TRADE SIGNALS")
-
-st.write("AI Trading Signal Dashboard")
-
-st.warning(
-    "Live trading signals will be activated "
-    "after connecting market data and AI analysis."
-)
-
-st.divider()
-
-st.header("RISK MANAGEMENT")
-
-capital = st.number_input(
-    "Trading Capital (USDT)",
+capital = st.sidebar.number_input(
+    "سرمایه معاملاتی (USDT)",
     min_value=10.0,
-    value=100.0
+    value=100.0,
+    step=10.0
 )
 
-risk_percent = st.slider(
-    "Risk Percentage",
+risk_percent = st.sidebar.slider(
+    "درصد ریسک هر معامله",
     min_value=0.5,
     max_value=5.0,
     value=1.0,
     step=0.5
 )
 
-leverage = st.selectbox(
-    "Leverage",
-    [1, 2, 3, 5, 10, 20, 50, 100]
-)
+# =====================================
+# 4. TIMEFRAME SETTINGS
+# =====================================
 
-risk_amount = capital * risk_percent / 100
-
-st.metric(
-    "Maximum Planned Risk",
-    f"{risk_amount:.2f} USDT"
-)
-
-st.metric(
-    "Selected Leverage",
-    f"{leverage}X"
-)
-
-st.warning(
-    "Risk calculator only. No real orders are executed."
-)
-
-st.divider()
-
-st.header("KORDJAZI AI TRADER STATUS")
-
-st.success("Dashboard: ACTIVE")
-
-st.info("Live Market Connection: NOT CONNECTED")
-
-st.info("AI Signal Engine: UNDER DEVELOPMENT")
-
-st.divider()
-
-st.header("TRADINGVIEW LIVE CHART")
-
-import streamlit.components.v1 as components
-from urllib.parse import quote
-
-symbol = st.text_input(
-    "Enter Trading Pair",
-    "BINANCE:BTCUSDT"
-)
-
-timeframe = st.selectbox(
-    "Select Timeframe",
-    ["1", "5", "15", "60", "240", "D", "W"]
-)
-
-if st.button("LOAD TRADINGVIEW CHART"):
-
-    clean_symbol = symbol.strip().upper()
-
-    if clean_symbol:
-
-        chart_url = (
-            "https://www.tradingview.com/widgetembed/"
-            "?symbol=" + quote(clean_symbol)
-            + "&interval=" + timeframe
-            + "&theme=dark"
-            + "&style=1"
-            + "&locale=en"
-            + "&hide_top_toolbar=false"
-            + "&allow_symbol_change=true"
-        )
-
-        components.html(
-            f"""
-            <iframe
-                src="{chart_url}"
-                width="100%"
-                height="600"
-                frameborder="0">
-            </iframe>
-            """,
-            height=620
-        )
-
-    else:
-        st.error("Please enter a valid trading pair")
-
-st.divider()
-
-st.divider()
-
-st.header("LIVE FUTURES MARKET DATA")
-
-import requests as market_requests
-import pandas as market_pd
-
-market_tf_map = {
+timeframe_map = {
     "1": "1m",
     "5": "5m",
     "15": "15m",
+    "30": "30m",
     "60": "1h",
     "240": "4h",
     "D": "1d",
     "W": "1w"
 }
 
-if st.button("CONNECT TO LIVE MARKET"):
+# =====================================
+# 5. MARKET DATA FUNCTION
+# =====================================
+
+def get_market_data(symbol, interval):
+
+    url = "https://fapi.binance.com/fapi/v1/klines"
+
+    params = {
+        "symbol": symbol,
+        "interval": interval,
+        "limit": 200
+    }
+
+    response = requests.get(
+        url,
+        params=params,
+        timeout=20
+    )
+
+    response.raise_for_status()
+
+    raw_data = response.json()
+
+    if not isinstance(raw_data, list) or not raw_data:
+        raise ValueError("Invalid market data received")
+
+    columns = [
+        "time",
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "close_time",
+        "quote_volume",
+        "trades",
+        "buy_volume",
+        "buy_quote",
+        "ignore"
+    ]
+
+    df = pd.DataFrame(
+        raw_data,
+        columns=columns
+    )
+
+    for col in [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume"
+    ]:
+        df[col] = pd.to_numeric(
+            df[col],
+            errors="coerce"
+        )
+
+    df["time"] = pd.to_datetime(
+        df["time"],
+        unit="ms",
+        utc=True
+    )
+
+    return df.dropna().reset_index(drop=True)
+
+# =====================================
+# 6. TECHNICAL INDICATORS
+# =====================================
+
+def calculate_indicators(df):
+
+    df = df.copy()
+
+    df["EMA20"] = (
+        df["close"].ewm(
+            span=20,
+            adjust=False
+        ).mean()
+    )
+
+    df["EMA50"] = (
+        df["close"].ewm(
+            span=50,
+            adjust=False
+        ).mean()
+    )
+
+    delta = df["close"].diff()
+
+    gain = delta.clip(lower=0)
+    loss = -delta.clip(upper=0)
+
+    avg_gain = gain.ewm(
+        alpha=1/14,
+        adjust=False,
+        min_periods=14
+    ).mean()
+
+    avg_loss = loss.ewm(
+        alpha=1/14,
+        adjust=False,
+        min_periods=14
+    ).mean()
+
+    rs = avg_gain / avg_loss.replace(
+        0,
+        float("nan")
+    )
+
+    df["RSI"] = 100 - (100 / (1 + rs))
+
+    previous_close = df["close"].shift(1)
+
+    tr = pd.concat(
+        [
+            df["high"] - df["low"],
+            (df["high"] - previous_close).abs(),
+            (df["low"] - previous_close).abs()
+        ],
+        axis=1
+    ).max(axis=1)
+
+    df["ATR"] = tr.rolling(14).mean()
+
+    df["VOL_AVG"] = (
+        df["volume"].rolling(20).mean()
+    )
+
+    return df
+
+# =====================================
+# 7. AI SIGNAL SCORING ENGINE
+# =====================================
+
+def analyze_market(df):
+
+    if len(df) < 60:
+        raise ValueError(
+            "Not enough candles for analysis"
+        )
+
+    # Use last closed candle
+    current = df.iloc[-2]
+
+    price = float(current["close"])
+    ema20 = float(current["EMA20"])
+    ema50 = float(current["EMA50"])
+    rsi = float(current["RSI"])
+    atr = float(current["ATR"])
+    volume = float(current["volume"])
+    avg_volume = float(current["VOL_AVG"])
+
+    if pd.isna(atr) or pd.isna(rsi) or pd.isna(avg_volume):
+        raise ValueError("Indicators are not ready")
+
+    if atr <= 0:
+        raise ValueError("Invalid ATR")
+
+    long_score = 0
+    short_score = 0
+
+    # Trend analysis
+    if price > ema20 > ema50:
+        long_score += 40
+
+    if price < ema20 < ema50:
+        short_score += 40
+
+    # RSI analysis
+    if 50 < rsi < 68:
+        long_score += 25
+
+    if 32 < rsi < 50:
+        short_score += 25
+
+    # Price position
+    if price > ema20:
+        long_score += 20
+
+    if price < ema20:
+        short_score += 20
+
+    # Volume confirmation
+    if volume > avg_volume:
+        if price > ema20:
+            long_score += 15
+
+        elif price < ema20:
+            short_score += 15
+
+    # Signal decision
+    if (
+        long_score >= 70
+        and long_score > short_score
+    ):
+        signal = "LONG"
+
+    elif (
+        short_score >= 70
+        and short_score > long_score
+    ):
+        signal = "SHORT"
+
+    else:
+        signal = "WAIT"
+
+    return {
+        "price": price,
+        "rsi": rsi,
+        "ema20": ema20,
+        "ema50": ema50,
+        "atr": atr,
+        "long_score": long_score,
+        "short_score": short_score,
+        "signal": signal
+    }
+
+# =====================================
+# 8. MARKET ANALYSIS CONTROL
+# =====================================
+
+st.header("📊 تحلیل بازار")
+
+col1, col2 = st.columns(2)
+
+with col1:
+    st.write("ارز انتخابی:", symbol_input.upper())
+
+with col2:
+    st.write(
+        "تایم فریم:",
+        timeframe_map[timeframe]
+    )
+
+if st.button(
+    "🚀 شروع تحلیل بازار",
+    type="primary",
+    use_container_width=True
+):
 
     market_symbol = (
-        symbol.upper()
+        symbol_input.upper()
         .replace("BINANCE:", "")
         .replace("/", "")
         .strip()
     )
 
-    market_interval = market_tf_map.get(
-        str(timeframe), "15m"
-    )
-
     try:
-        market_response = market_requests.get(
-            "https://fapi.binance.com/fapi/v1/klines",
-            params={
-                "symbol": market_symbol,
-                "interval": market_interval,
-                "limit": 200
-            },
-            timeout=20
-        )
 
-        market_response.raise_for_status()
+        with st.spinner("دریافت اطلاعات بازار..."):
 
-        market_data = market_pd.DataFrame(
-            market_response.json(),
-            columns=[
-                "time", "open", "high", "low",
-                "close", "volume", "close_time",
-                "quote_volume", "trades",
-                "buy_volume", "buy_quote", "ignore"
-            ]
-        )
-
-        for column in ["open", "high", "low",
-                       "close", "volume"]:
-            market_data[column] = market_pd.to_numeric(
-                market_data[column]
+            data = get_market_data(
+                market_symbol,
+                timeframe_map[timeframe]
             )
 
-        market_data["EMA20"] = (
-            market_data["close"].ewm(span=20).mean()
-        )
+            data = calculate_indicators(data)
 
-        market_data["EMA50"] = (
-            market_data["close"].ewm(span=50).mean()
-        )
+            st.session_state.market_data = data
+            st.session_state.market_symbol = market_symbol
+            st.session_state.market_timeframe = timeframe
+            st.session_state.analysis_error = None
 
-        delta = market_data["close"].diff()
-
-        gain = delta.clip(lower=0).rolling(14).mean()
-        loss = (-delta.clip(upper=0)).rolling(14).mean()
-
-        rs = gain / loss.replace(0, float("nan"))
-
-        market_data["RSI"] = 100 - (100 / (1 + rs))
-
-        current = market_data.iloc[-1]
-
-        st.success("LIVE MARKET DATA CONNECTED")
-
-        st.metric(
-            "CURRENT PRICE",
-            f"{current['close']:.6f}"
-        )
-
-        st.metric(
-            "RSI",
-            f"{current['RSI']:.2f}"
-        )
-
-        st.metric(
-            "EMA 20",
-            f"{current['EMA20']:.6f}"
-        )
-
-        st.metric(
-            "EMA 50",
-            f"{current['EMA50']:.6f}"
-        )
-
-        if (
-            current["close"] > current["EMA20"]
-            and current["EMA20"] > current["EMA50"]
-            and 50 < current["RSI"] < 70
-        ):
-            st.success("TREND: LONG")
-
-        elif (
-            current["close"] < current["EMA20"]
-            and current["EMA20"] < current["EMA50"]
-            and 30 < current["RSI"] < 50
-        ):
-            st.error("TREND: SHORT")
-
-        else:
-            st.warning("SIGNAL: WAIT")
-
-        st.line_chart(
-            market_data.set_index("time")[
-                ["close", "EMA20", "EMA50"]
-            ]
-        )
+        st.success("اطلاعات بازار با موفقیت دریافت شد")
 
     except Exception as error:
-        st.error(f"MARKET CONNECTION ERROR: {error}")
+
+        st.session_state.market_data = None
+        st.session_state.analysis_error = str(error)
+
+# =====================================
+# 9. DISPLAY MARKET ANALYSIS
+# =====================================
+
+if st.session_state.analysis_error:
+
+    st.error(
+        "خطای اتصال بازار: "
+        + st.session_state.analysis_error
+    )
+
+if st.session_state.market_data is not None:
+
+    df = st.session_state.market_data
+
+    result = analyze_market(df)
+
+    st.divider()
+
+    st.header("📈 نتایج تحلیل تکنیکال")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric(
+        "قیمت",
+        f"{result['price']:.6f}"
+    )
+
+    col2.metric(
+        "RSI",
+        f"{result['rsi']:.2f}"
+    )
+
+    col3.metric(
+        "ATR",
+        f"{result['atr']:.6f}"
+    )
+
+    col1, col2 = st.columns(2)
+
+    col1.metric(
+        "LONG SCORE",
+        f"{result['long_score']}/100"
+    )
+
+    col2.metric(
+        "SHORT SCORE",
+        f"{result['short_score']}/100"
+    )
+
+    st.divider()
+
+    st.header("🎯 سیگنال معاملاتی")
+
+    signal = result["signal"]
+
+    if signal == "LONG":
+
+        st.success("🟢 LONG SIGNAL")
+
+        entry = result["price"]
+        atr = result["atr"]
+
+        stop_loss = entry - (1.5 * atr)
+
+        tp1 = entry + (1.5 * atr)
+        tp2 = entry + (2.5 * atr)
+        tp3 = entry + (3.5 * atr)
+
+    elif signal == "SHORT":
+
+        st.error("🔴 SHORT SIGNAL")
+
+        entry = result["price"]
+        atr = result["atr"]
+
+        stop_loss = entry + (1.5 * atr)
+
+        tp1 = entry - (1.5 * atr)
+        tp2 = entry - (2.5 * atr)
+        tp3 = entry - (3.5 * atr)
+
+    else:
+
+        st.warning("⏳ WAIT - NO CONFIRMED SIGNAL")
+
+        entry = None
+        stop_loss = None
+        tp1 = None
+        tp2 = None
+        tp3 = None
+
+    if signal != "WAIT":
+
+        col1, col2 = st.columns(2)
+
+        with col1:
+
+            st.metric("ENTRY", f"{entry:.6f}")
+
+            st.metric(
+                "STOP LOSS",
+                f"{stop_loss:.6f}"
+            )
+
+        with col2:
+
+            st.metric("TP1", f"{tp1:.6f}")
+
+            st.metric("TP2", f"{tp2:.6f}")
+
+            st.metric("TP3", f"{tp3:.6f}")
+
+        # Risk management
+        risk_amount = capital * risk_percent / 100
+
+        price_distance = abs(entry - stop_loss)
+
+        position_size = (
+            risk_amount / price_distance
+        )
+
+        position_value = position_size * entry
+
+        estimated_margin = (
+            position_value / leverage
+        )
+
+        st.divider()
+
+        st.header("💰 مدیریت سرمایه")
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.metric(
+            "ریسک مجاز",
+            f"{risk_amount:.2f} USDT"
+        )
+
+        col2.metric(
+            "حجم تقریبی",
+            f"{position_size:.5f}"
+        )
+
+        col3.metric(
+            "مارجین تخمینی",
+            f"{estimated_margin:.2f} USDT"
+        )
+
+        st.caption(
+            "حجم پیشنهادی بر اساس فاصله حد ضرر محاسبه شده است. "
+            "کارمزد، اسلیپیج و محدودیت‌های صرافی لحاظ نشده‌اند."
+        )
+
+    st.divider()
+
+    st.header("📉 نمودار و اندیکاتورها")
+
+    chart_data = df.set_index("time")[
+        ["close", "EMA20", "EMA50"]
+    ]
+
+    st.line_chart(chart_data)
+
+    st.divider()
+
+    st.header("📋 اطلاعات آخرین کندل بسته‌شده")
+
+    st.dataframe(
+        df.tail(10).sort_values(
+            "time",
+            ascending=False
+        ),
+        use_container_width=True
+    )
+
+# =====================================
+# 10. TRADINGVIEW CHART
+# =====================================
 
 st.divider()
+
+st.header("📊 نمودار زنده TradingView")
+
+chart_symbol = symbol_input.upper().strip()
+
+if chart_symbol:
+
+    if ":" not in chart_symbol:
+        chart_symbol = "BINANCE:" + chart_symbol
+
+    chart_interval = timeframe
+
+    chart_url = (
+        "https://www.tradingview.com/widgetembed/"
+        "?symbol=" + quote(chart_symbol, safe=":")
+        + "&interval=" + chart_interval
+        + "&theme=dark"
+        + "&style=1"
+        + "&locale=en"
+        + "&hide_top_toolbar=false"
+        + "&allow_symbol_change=true"
+    )
+
+    components.html(
+        f"""
+        <iframe
+            src="{chart_url}"
+            width="100%"
+            height="550"
+            frameborder="0"
+            allowtransparency="true">
+        </iframe>
+        """,
+        height=570
+    )
+
+# =====================================
+# 11. NEWS AND FUNDAMENTAL STATUS
+# =====================================
+
+st.divider()
+
+st.header("📰 اخبار و تحلیل بنیادی")
+
+st.info(
+    "اتصال اخبار روزانه و تحلیل بنیادی "
+    "در مرحله توسعه بعدی انجام خواهد شد."
+)
+
+# =====================================
+# 12. FUTURES EXCHANGE CONNECTION
+# =====================================
+
+st.divider()
+
+st.header("🔗 اتصال صرافی Ourbit")
+
+st.warning(
+    "اتصال حساب Ourbit هنوز فعال نشده است. "
+    "در این نسخه هیچ سفارش واقعی ارسال نمی‌شود."
+)
+
+# =====================================
+# 13. TRADE APPROVAL SECURITY
+# =====================================
+
+st.divider()
+
+st.header("🔐 امنیت معاملات")
+
+st.success(
+    "حالت فعلی: فقط تحلیل و نمایش سیگنال"
+)
+
+st.info(
+    "هیچ معامله‌ای بدون تأیید صریح شما "
+    "باز، بسته یا اصلاح نخواهد شد."
+)
+
+st.caption(
+    "KORDJAZI AI FUTURES TRADER | Development Version"
+)
+
+st.caption(
+    "Market data: Binance USD-M Futures API"
+)
+
+st.caption(
+    "TradingView: Chart display only"
+)
+
+st.caption(
+    "All signals are analytical estimates, not guaranteed results."
+)
+
